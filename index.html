@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f19" id="meta-theme-color">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Seguridad TIC · EEAUTO</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23003764' d='M32 4L8 14v16c0 15.5 10.2 29.8 24 34 13.8-4.2 24-18.5 24-34V14L32 4z'/%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round' d='M22 33l7 7 14-15'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      /* Fase 1: Alerta oscura */
+      --alert-bg: #0b0f19;
+      --alert-surface: #131929;
+      --alert-surface-2: #1a2236;
+      --alert-red: #dc2626;
+      --alert-red-bright: #ef4444;
+      --alert-red-soft: rgba(220, 38, 38, 0.16);
+      --alert-border: rgba(220, 38, 38, 0.42);
+      --alert-text: #f8fafc;
+      --alert-muted: #94a3b8;
+
+      /* Fase 2: Institucional */
+      --inst-navy: #003764;
+      --inst-navy-dark: #002747;
+      --inst-bg: #f4f7fa;
+      --inst-card: #ffffff;
+      --inst-green: #15803d;
+      --inst-green-bg: #ecfdf3;
+      --inst-green-border: #bbf7d0;
+      --inst-text: #0f172a;
+      --inst-text-muted: #475569;
+      --inst-border: #dbe3ec;
+
+      /* Tipografía y radios */
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      background-color: var(--alert-bg);
+      color: var(--alert-text);
+      transition: background-color 0.45s ease, color 0.45s ease;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.phase-edu {
+      background-color: var(--inst-bg);
+      color: var(--inst-text);
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+      position: relative;
+    }
+
+    /* =====================================================================
+       FASE 1: PANTALLA DE IMPACTO / SIMULACRO DE BLOQUEO
+       ===================================================================== */
+    .phase-view {
+      width: 100%;
+      max-width: 480px;
+      transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .phase-view[hidden] {
+      display: none !important;
+    }
+
+    .phase-view.is-exiting {
+      opacity: 0;
+      transform: translateY(-14px) scale(0.985);
+      pointer-events: none;
+    }
+
+    .phase-view.is-entering {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+
+    .alert-card {
+      position: relative;
+      background:
+        radial-gradient(circle at 50% -10%, rgba(220, 38, 38, 0.22), transparent 58%),
+        linear-gradient(180deg, var(--alert-surface) 0%, #0e1422 100%);
+      border: 1px solid var(--alert-border);
+      border-top: 4px solid var(--alert-red);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px 20px;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+        0 0 36px rgba(220, 38, 38, 0.14);
+      overflow: hidden;
+    }
+
+    .alert-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.015) 0px,
+        rgba(255, 255, 255, 0.015) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+      pointer-events: none;
+    }
+
+    .alert-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .alert-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--alert-red-soft);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .alert-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--alert-red-bright);
+      box-shadow: 0 0 10px var(--alert-red-bright);
+      animation: pulseDot 0.9s ease-in-out infinite;
+    }
+
+    .alert-icon-wrap {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: rgba(220, 38, 38, 0.14);
+      border: 2px solid rgba(220, 38, 38, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      animation: pulseRing 1.15s ease-in-out infinite;
+    }
+
+    .alert-icon-wrap svg {
+      width: 40px;
+      height: 40px;
+      color: var(--alert-red-bright);
+      filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.55));
+      animation: blinkAlert 0.95s steps(2, start) infinite;
+    }
+
+    .alert-title {
+      font-size: clamp(1.22rem, 5.2vw, 1.5rem);
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+      margin-bottom: 12px;
+    }
+
+    .alert-subtext {
+      font-size: 0.93rem;
+      color: #cbd5e1;
+      line-height: 1.55;
+      margin-bottom: 14px;
+    }
+
+    .btc-box {
+      width: 100%;
+      background: rgba(7, 10, 18, 0.85);
+      border: 1px dashed rgba(239, 68, 68, 0.55);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 18px;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #fecaca;
+      word-break: break-all;
+      letter-spacing: 0.02em;
+    }
+
+    .btc-label {
+      display: block;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #f87171;
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+
+    .countdown-panel {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--alert-surface-2);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 18px;
+    }
+
+    .countdown-label {
+      text-align: left;
+      font-size: 0.78rem;
+      color: var(--alert-muted);
+      line-height: 1.3;
+    }
+
+    .countdown-label strong {
+      display: block;
+      color: #e2e8f0;
+      font-size: 0.82rem;
+    }
+
+    .countdown-clock {
+      font-family: var(--font-mono);
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--alert-red-bright);
+      letter-spacing: 0.06em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 12px rgba(239, 68, 68, 0.4);
+    }
+
+    .progress-block {
+      width: 100%;
+      text-align: left;
+      margin-bottom: 18px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--alert-muted);
+      margin-bottom: 7px;
+      gap: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #991b1b 0%, var(--alert-red) 55%, #f87171 100%);
+      border-radius: 999px;
+      box-shadow: 0 0 14px rgba(220, 38, 38, 0.7);
+      will-change: width;
+    }
+
+    .btn-skip {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(248, 250, 252, 0.22);
+      background: rgba(255, 255, 255, 0.07);
+      color: #f8fafc;
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-skip:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(248, 250, 252, 0.4);
+    }
+
+    .btn-skip:active {
+      transform: scale(0.985);
+    }
+
+    .btn-skip:focus-visible,
+    .btn-primary:focus-visible,
+    .btn-secondary:focus-visible {
+      outline: 3px solid #38bdf8;
+      outline-offset: 2px;
+    }
+
+    /* =====================================================================
+       FASE 2: REVELACIÓN INSTITUCIONAL Y PÍLDORA FORMATIVA
+       ===================================================================== */
+    .edu-card {
+      background: var(--inst-card);
+      border: 2px solid var(--inst-green);
+      border-radius: var(--radius-lg);
+      box-shadow:
+        0 14px 36px rgba(0, 55, 100, 0.1),
+        0 2px 8px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+
+    .edu-header {
+      background: linear-gradient(135deg, var(--inst-navy) 0%, var(--inst-navy-dark) 100%);
+      color: #ffffff;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .edu-header-icon {
+      flex-shrink: 0;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .edu-header-icon svg {
+      width: 24px;
+      height: 24px;
+      color: #ffffff;
+    }
+
+    .edu-header-text {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      line-height: 1.35;
+      text-transform: uppercase;
+      color: #f8fafc;
+    }
+
+    .edu-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .edu-banner {
+      background: var(--inst-green-bg);
+      border: 1px solid var(--inst-green-border);
+      border-left: 5px solid var(--inst-green);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+    }
+
+    .edu-banner-title {
+      font-size: clamp(1rem, 4.2vw, 1.14rem);
+      font-weight: 800;
+      color: #14532d;
+      line-height: 1.3;
+      margin-bottom: 6px;
+    }
+
+    .edu-key-message {
+      font-size: 0.94rem;
+      color: #1e293b;
+      line-height: 1.5;
+      font-weight: 500;
+    }
+
+    /* Tarjeta de consejo aleatorio */
+    .tip-card {
+      background: #f8fafc;
+      border: 1px solid var(--inst-border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      position: relative;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .tip-card.is-switching {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    .tip-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .tip-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 55, 100, 0.09);
+      color: var(--inst-navy);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .tip-badge svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .tip-counter {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--inst-text-muted);
+    }
+
+    .tip-content-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .tip-icon {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid var(--inst-border);
+      color: var(--inst-navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+      box-shadow: 0 2px 6px rgba(0, 55, 100, 0.06);
+    }
+
+    .tip-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .tip-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--inst-navy);
+      line-height: 1.35;
+      margin-bottom: 5px;
+    }
+
+    .tip-desc {
+      font-size: 0.92rem;
+      color: #334155;
+      line-height: 1.55;
+    }
+
+    .tip-card kbd,
+    .tip-card code {
+      font-family: var(--font-mono);
+      font-size: 0.84em;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      white-space: nowrap;
+    }
+
+    /* Botones de acción */
+    .edu-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.12s ease, box-shadow 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-primary {
+      background: var(--inst-navy);
+      color: #ffffff;
+      border: 1px solid var(--inst-navy);
+      box-shadow: 0 4px 12px rgba(0, 55, 100, 0.22);
+    }
+
+    .btn-primary:hover {
+      background: var(--inst-navy-dark);
+    }
+
+    .btn-primary:active,
+    .btn-secondary:active {
+      transform: scale(0.985);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--inst-navy);
+      border: 1.5px solid #cbd5e1;
+    }
+
+    .btn-secondary:hover {
+      background: #f1f5f9;
+      border-color: var(--inst-navy);
+    }
+
+    /* Pie institucional discreto */
+    .edu-footer {
+      padding: 12px 20px 14px;
+      border-top: 1px solid #e6edf5;
+      background: #fafcfe;
+      text-align: center;
+      font-size: 0.76rem;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .edu-footer-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--inst-green);
+      flex-shrink: 0;
+    }
+
+    /* Animaciones */
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); }
+      50% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
+    }
+
+    @keyframes blinkAlert {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    @media (min-width: 520px) {
+      .alert-card {
+        padding: 30px 28px 24px;
+      }
+
+      .edu-body {
+        padding: 24px;
+      }
+
+      .edu-actions {
+        flex-direction: row;
+      }
+
+      .btn-primary {
+        flex: 1.35;
+      }
+
+      .btn-secondary {
+        flex: 1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .alert-dot,
+      .alert-icon-wrap,
+      .alert-icon-wrap svg {
+        animation: none !important;
+      }
+
+      .phase-view,
+      .tip-card,
+      body {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <!-- ===============================================================
+         FASE 1: PANTALLA DE IMPACTO / SIMULACRO DE BLOQUEO
+         =============================================================== -->
+    <section
+      id="phase-alert"
+      class="phase-view"
+      aria-labelledby="alert-heading"
+      role="alert"
+      aria-live="assertive"
+    >
+      <div class="alert-card">
+        <div class="alert-content">
+          <div class="alert-status-pill">
+            <span class="alert-dot" aria-hidden="true"></span>
+            <span>ALERTA CRÍTICA DEL TERMINAL</span>
+          </div>
+
+          <div class="alert-icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/>
+              <rect x="8.5" y="10.5" width="7" height="5.5" rx="1"/>
+              <path d="M10 10.5V8.75a2 2 0 0 1 4 0v1.75"/>
+            </svg>
+          </div>
+
+          <h1 id="alert-heading" class="alert-title">
+            ⚠️ TU DISPOSITIVO ACABA DE SER BLOQUEADO
+          </h1>
+
+          <p class="alert-subtext">
+            Se ha detectado un escaneo no verificado. Para desbloquear el terminal envía <strong>0,15 BTC</strong> a la dirección:
+          </p>
+
+          <div class="btc-box" aria-label="Dirección simulada de pago">
+            <span class="btc-label">Wallet de destino</span>
+            <span>bc1q-KJK-JSK7-KSJS-SIMULACRO</span>
+          </div>
+
+          <div class="countdown-panel">
+            <div class="countdown-label">
+              <strong>Tiempo restante antes de cifrado</strong>
+              <span>Sesión bloqueada temporalmente</span>
+            </div>
+            <div id="fake-countdown" class="countdown-clock" aria-hidden="true">04:59</div>
+          </div>
+
+          <div class="progress-block">
+            <div class="progress-meta">
+              <span>Desbloqueando consola de aviso...</span>
+              <span id="progress-percent">0%</span>
+            </div>
+            <div
+              class="progress-track"
+              role="progressbar"
+              aria-label="Progreso del aviso"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+              id="progress-bar"
+            >
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <button id="btn-skip" type="button" class="btn-skip">
+            <span>¿Qué está pasando? / Continuar</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         FASE 2: REVELACIÓN INSTITUCIONAL Y PÍLDORA FORMATIVA
+         =============================================================== -->
+    <section
+      id="phase-edu"
+      class="phase-view"
+      aria-labelledby="edu-heading"
+      hidden
+    >
+      <article class="edu-card">
+        <header class="edu-header">
+          <div class="edu-header-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="edu-header-text">
+            DEPARTAMENTO DE INFORMÁTICA · SEGURIDAD TIC (EEAUTO)
+          </div>
+        </header>
+
+        <div class="edu-body">
+          <div class="edu-banner">
+            <h1 id="edu-heading" class="edu-banner-title">
+              🛡️ ¡TRANQUILO! ESTO HA SIDO UN SIMULACRO DE CONCIENCIACIÓN
+            </h1>
+            <p class="edu-key-message">
+              Si no vas con cuidado con los códigos QR que escaneas, esto podría haber sido un ataque real (Quishing).
+            </p>
+          </div>
+
+          <section class="tip-card" id="tip-card" aria-live="polite" aria-label="Consejo de ciberseguridad">
+            <div class="tip-top">
+              <span class="tip-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="16" x2="12" y2="12"/>
+                  <line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+                <span>Consejo del día</span>
+              </span>
+              <span class="tip-counter" id="tip-counter">1 / 10</span>
+            </div>
+
+            <div class="tip-content-row">
+              <div class="tip-icon" id="tip-icon" aria-hidden="true"></div>
+              <div>
+                <h2 class="tip-title" id="tip-title"></h2>
+                <p class="tip-desc" id="tip-desc"></p>
+              </div>
+            </div>
+          </section>
+
+          <div class="edu-actions">
+            <button id="btn-next-tip" type="button" class="btn-primary">
+              <span>🔄 Ver otro consejo de seguridad</span>
+            </button>
+            <button id="btn-replay" type="button" class="btn-secondary">
+              <span>🔁 Repetir simulacro</span>
+            </button>
+          </div>
+        </div>
+
+        <footer class="edu-footer">
+          <span class="edu-footer-dot" aria-hidden="true"></span>
+          <span id="footer-tag">Campaña de concienciación · Dpto. Informática / Seguridad TIC</span>
+        </footer>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const ALERT_DURATION_MS = 3500;
+      const STORAGE_KEY_LAST_TIP = 'eeauto_qr_last_tip_idx';
+
+      const CONSEJOS_CIBER = [
+        {
+          titulo: 'Cuidado con el Quishing (QR trampa)',
+          texto: [
+            'Nunca escanees códigos QR pegados sobre carteles, máquinas o equipos sin verificar antes su procedencia.'
+          ],
+          icono: 'qr'
+        },
+        {
+          titulo: 'No conectes memorias USB desconocidas',
+          texto: [
+            'Si encuentras un pendrive en un pasillo, aula o aparcamiento, entrégalo en Informática; nunca lo conectes a un ordenador.'
+          ],
+          icono: 'usb'
+        },
+        {
+          titulo: 'Precaución en redes Wi-Fi públicas',
+          texto: [
+            'Evita conectarte a redes abiertas sin VPN ni introducir contraseñas corporativas en portales cautivos desconocidos.'
+          ],
+          icono: 'wifi'
+        },
+        {
+          titulo: 'Bloquea tu equipo al levantarte',
+          tituloExtra: { tag: 'kbd', text: 'Win + L' },
+          texto: [
+            'Basta un descuido de 30 segundos para que alguien acceda a tu sesión abierta o correo.'
+          ],
+          icono: 'lock'
+        },
+        {
+          titulo: 'Desconfía de correos con urgencia artificial',
+          texto: [
+            'Los ataques de ',
+            { tag: 'em', text: 'phishing' },
+            ' suelen exigir cambios inmediatos de clave o descargas urgentes.'
+          ],
+          icono: 'mail'
+        },
+        {
+          titulo: 'No reutilices contraseñas',
+          texto: [
+            'Tu clave profesional nunca debe usarse en tiendas online, foros ni servicios personales.'
+          ],
+          icono: 'key'
+        },
+        {
+          titulo: 'Verifica llamadas o mensajes sospechosos',
+          texto: [
+            'Ningún técnico de Informática te pedirá nunca tu contraseña por teléfono ni por correo.'
+          ],
+          icono: 'phone'
+        },
+        {
+          titulo: 'Mantén el sistema actualizado',
+          texto: [
+            'No pospongas los reinicios de seguridad ni instales programas descargados de internet sin autorización.'
+          ],
+          icono: 'update'
+        },
+        {
+          titulo: 'Cuidado con los adjuntos comprimidos',
+          tituloExtraList: ['.zip', '.iso', '.exe'],
+          texto: [
+            'Revisa siempre la extensión real del archivo antes de abrirlo.'
+          ],
+          icono: 'file'
+        },
+        {
+          titulo: 'Protege la información en pantalla',
+          texto: [
+            'En zonas de paso o aulas, orienta el monitor para evitar miradas indiscretas sobre datos sensibles.'
+          ],
+          icono: 'screen'
+        }
+      ];
+
+      const ICONS = {
+        qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h6M20 20h0"/></svg>',
+        usb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="9" width="10" height="12" rx="2"/><path d="M9 9V4h6v5"/><path d="M11 6.5h2"/></svg>',
+        wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>',
+        lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+        mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>',
+        key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9"/><path d="M18 5l2 2"/><path d="M15 8l2 2"/></svg>',
+        phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+        update: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-15.5-6.36L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.36L21 16"/><path d="M16 16h5v5"/></svg>',
+        file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="11" x2="12" y2="15"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+        screen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>'
+      };
+
+      // Referencias DOM
+      const metaTheme = document.getElementById('meta-theme-color');
+      const phaseAlert = document.getElementById('phase-alert');
+      const phaseEdu = document.getElementById('phase-edu');
+      const fakeCountdown = document.getElementById('fake-countdown');
+      const progressBar = document.getElementById('progress-bar');
+      const progressFill = document.getElementById('progress-fill');
+      const progressPercent = document.getElementById('progress-percent');
+      const btnSkip = document.getElementById('btn-skip');
+      const btnNextTip = document.getElementById('btn-next-tip');
+      const btnReplay = document.getElementById('btn-replay');
+      const tipCard = document.getElementById('tip-card');
+      const tipIcon = document.getElementById('tip-icon');
+      const tipTitle = document.getElementById('tip-title');
+      const tipDesc = document.getElementById('tip-desc');
+      const tipCounter = document.getElementById('tip-counter');
+      const footerTag = document.getElementById('footer-tag');
+
+      // Estado interno
+      let currentPhase = 'alert';
+      let currentTipIndex = -1;
+      let rafId = null;
+      let countdownIntervalId = null;
+      let transitionTimeoutId = null;
+      let tipSwitchTimeoutId = null;
+      let alertStartTime = 0;
+      let fakeSecondsLeft = 299; // 04:59
+
+      /**
+       * Lee de forma segura únicamente el campo ID del ancla técnica
+       * (ejemplo: #EEAUTO-TIC|ID:TIC-0042|SN:...|MAQ:...).
+       * Nunca expone SN, MAQ ni fragmentos sin validar.
+       */
+      function extractInventoryIdFromHash() {
+        try {
+          const rawHash = window.location.hash;
+          if (!rawHash || rawHash.length < 2) return null;
+
+          let decoded = rawHash.slice(1);
+          try {
+            decoded = decodeURIComponent(decoded);
+          } catch (_) {
+            // Si el hash contiene secuencias mal codificadas, usamos la cadena tal cual.
+          }
+
+          const segments = decoded.split('|');
+          for (const segment of segments) {
+            const match = segment.trim().match(/^ID\s*:\s*([A-Za-z0-9._-]{1,32})$/i);
+            if (match && match[1]) {
+              return match[1];
+            }
+          }
+        } catch (_) {
+          return null;
+        }
+        return null;
+      }
+
+      function updateFooterLabel() {
+        const verifiedId = extractInventoryIdFromHash();
+        if (verifiedId) {
+          footerTag.textContent =
+            'Etiqueta verificada: ' + verifiedId + ' · Dpto. Informática / Seguridad TIC';
+        } else {
+          footerTag.textContent =
+            'Campaña de concienciación · Dpto. Informática / Seguridad TIC';
+        }
+      }
+
+      function readStoredLastIndex() {
+        try {
+          const saved = window.localStorage.getItem(STORAGE_KEY_LAST_TIP);
+          const parsed = Number.parseInt(saved, 10);
+          if (Number.isInteger(parsed) && parsed >= 0 && parsed < CONSEJOS_CIBER.length) {
+            return parsed;
+          }
+        } catch (_) {
+          // Modo privado o almacenamiento bloqueado: continuar sin error.
+        }
+        return -1;
+      }
+
+      function saveStoredLastIndex(index) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY_LAST_TIP, String(index));
+        } catch (_) {
+          // Ignorar de forma segura.
+        }
+      }
+
+      function pickRandomTipIndex(excludeIndex) {
+        const total = CONSEJOS_CIBER.length;
+        if (total <= 1) return 0;
+
+        let candidate = Math.floor(Math.random() * total);
+        if (candidate === excludeIndex) {
+          const offset = 1 + Math.floor(Math.random() * (total - 1));
+          candidate = (excludeIndex + offset) % total;
+        }
+        return candidate;
+      }
+
+      function renderTip(index, animate) {
+        const tip = CONSEJOS_CIBER[index];
+        if (!tip) return;
+
+        currentTipIndex = index;
+        saveStoredLastIndex(index);
+
+        if (tipSwitchTimeoutId !== null) {
+          window.clearTimeout(tipSwitchTimeoutId);
+          tipSwitchTimeoutId = null;
+        }
+
+        const applyContent = () => {
+          tipCounter.textContent = (index + 1) + ' / ' + CONSEJOS_CIBER.length;
+          tipIcon.innerHTML = ICONS[tip.icono] || ICONS.qr;
+
+          // Título estructurado sin HTML arbitrario
+          tipTitle.textContent = '';
+          tipTitle.appendChild(document.createTextNode(tip.titulo));
+          if (tip.tituloExtra) {
+            tipTitle.appendChild(document.createTextNode(' ('));
+            const el = document.createElement(tip.tituloExtra.tag);
+            el.textContent = tip.tituloExtra.text;
+            tipTitle.appendChild(el);
+            tipTitle.appendChild(document.createTextNode(')'));
+          } else if (Array.isArray(tip.tituloExtraList)) {
+            tipTitle.appendChild(document.createTextNode(' ('));
+            tip.tituloExtraList.forEach((ext, i) => {
+              const code = document.createElement('code');
+              code.textContent = ext;
+              tipTitle.appendChild(code);
+              if (i < tip.tituloExtraList.length - 1) {
+                tipTitle.appendChild(document.createTextNode(', '));
+              }
+            });
+            tipTitle.appendChild(document.createTextNode(')'));
+          }
+
+          // Descripción estructurada
+          tipDesc.textContent = '';
+          tip.texto.forEach((part) => {
+            if (typeof part === 'string') {
+              tipDesc.appendChild(document.createTextNode(part));
+            } else if (part && part.tag && part.text) {
+              const el = document.createElement(part.tag);
+              el.textContent = part.text;
+              tipDesc.appendChild(el);
+            }
+          });
+        };
+
+        if (!animate) {
+          applyContent();
+          return;
+        }
+
+        tipCard.classList.add('is-switching');
+        tipSwitchTimeoutId = window.setTimeout(() => {
+          tipSwitchTimeoutId = null;
+          applyContent();
+          tipCard.classList.remove('is-switching');
+        }, 170);
+      }
+
+      function triggerHapticAlert() {
+        try {
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            navigator.vibrate([180, 90, 180]);
+          }
+        } catch (_) {
+          // Algunos navegadores bloquean vibración sin interacción previa.
+        }
+      }
+
+      function formatClock(totalSeconds) {
+        const safe = Math.max(0, totalSeconds);
+        const mins = String(Math.floor(safe / 60)).padStart(2, '0');
+        const secs = String(safe % 60).padStart(2, '0');
+        return mins + ':' + secs;
+      }
+
+      function stopAlertTimers() {
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        if (countdownIntervalId !== null) {
+          window.clearInterval(countdownIntervalId);
+          countdownIntervalId = null;
+        }
+        if (transitionTimeoutId !== null) {
+          window.clearTimeout(transitionTimeoutId);
+          transitionTimeoutId = null;
+        }
+      }
+
+      function showEducationPhase() {
+        if (currentPhase === 'edu') return;
+        currentPhase = 'edu';
+        stopAlertTimers();
+
+        progressFill.style.width = '100%';
+        progressPercent.textContent = '100%';
+        progressBar.setAttribute('aria-valuenow', '100');
+
+        phaseAlert.classList.add('is-exiting');
+        document.body.classList.add('phase-edu');
+        if (metaTheme) metaTheme.setAttribute('content', '#003764');
+
+        transitionTimeoutId = window.setTimeout(() => {
+          phaseAlert.hidden = true;
+          phaseAlert.classList.remove('is-exiting');
+
+          phaseEdu.classList.add('is-entering');
+          phaseEdu.hidden = false;
+
+          // Forzar reflujo para activar la transición suave de entrada
+          void phaseEdu.offsetWidth;
+          phaseEdu.classList.remove('is-entering');
+
+          try {
+            window.scrollTo({ top: 0, behavior: 'instant' });
+          } catch (_) {
+            window.scrollTo(0, 0);
+          }
+        }, 260);
+      }
+
+      function startAlertPhase() {
+        stopAlertTimers();
+        currentPhase = 'alert';
+
+        fakeSecondsLeft = 299;
+        fakeCountdown.textContent = formatClock(fakeSecondsLeft);
+        progressFill.style.width = '0%';
+        progressPercent.textContent = '0%';
+        progressBar.setAttribute('aria-valuenow', '0');
+
+        document.body.classList.remove('phase-edu');
+        if (metaTheme) metaTheme.setAttribute('content', '#0b0f19');
+
+        phaseEdu.hidden = true;
+        phaseEdu.classList.remove('is-entering', 'is-exiting');
+        phaseAlert.classList.remove('is-exiting');
+        phaseAlert.hidden = false;
+
+        try {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        } catch (_) {
+          window.scrollTo(0, 0);
+        }
+
+        triggerHapticAlert();
+
+        countdownIntervalId = window.setInterval(() => {
+          fakeSecondsLeft = Math.max(0, fakeSecondsLeft - 1);
+          fakeCountdown.textContent = formatClock(fakeSecondsLeft);
+        }, 1000);
+
+        alertStartTime = performance.now();
+
+        const tick = (now) => {
+          if (currentPhase !== 'alert') return;
+
+          const elapsed = now - alertStartTime;
+          const ratio = Math.min(1, elapsed / ALERT_DURATION_MS);
+          const pct = Math.round(ratio * 100);
+
+          progressFill.style.width = (ratio * 100).toFixed(1) + '%';
+          progressPercent.textContent = pct + '%';
+          progressBar.setAttribute('aria-valuenow', String(pct));
+
+          if (ratio >= 1) {
+            showEducationPhase();
+          } else {
+            rafId = window.requestAnimationFrame(tick);
+          }
+        };
+
+        rafId = window.requestAnimationFrame(tick);
+      }
+
+      // Eventos de usuario
+      btnSkip.addEventListener('click', () => {
+        showEducationPhase();
+      });
+
+      btnNextTip.addEventListener('click', () => {
+        const nextIdx = pickRandomTipIndex(currentTipIndex);
+        renderTip(nextIdx, true);
+      });
+
+      btnReplay.addEventListener('click', () => {
+        startAlertPhase();
+      });
+
+      window.addEventListener('hashchange', updateFooterLabel);
+
+      // Inicialización
+      updateFooterLabel();
+      const lastSavedIdx = readStoredLastIndex();
+      const initialIdx = pickRandomTipIndex(lastSavedIdx);
+      renderTip(initialIdx, false);
+      startAlertPhase();
+    })();
+  </script>
+</body>
+</html>

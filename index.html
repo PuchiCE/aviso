@@ -270,18 +270,33 @@
     .progress-block {
       width: 100%;
       text-align: left;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
 
     .progress-meta {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-end;
       font-family: var(--font-mono);
-      font-size: 0.76rem;
+      font-size: 0.75rem;
+      line-height: 1.35;
       color: var(--alert-muted);
-      margin-bottom: 7px;
-      gap: 8px;
+      margin-bottom: 8px;
+      gap: 10px;
+      min-height: 2.05rem;
+    }
+
+    .progress-status {
+      color: #cbd5e1;
+      flex: 1;
+    }
+
+    .progress-percent {
+      flex-shrink: 0;
+      white-space: nowrap;
+      font-weight: 700;
+      color: #fca5a5;
+      font-variant-numeric: tabular-nums;
     }
 
     .progress-track {
@@ -299,7 +314,27 @@
       background: linear-gradient(90deg, #991b1b 0%, var(--alert-red) 55%, #f87171 100%);
       border-radius: 999px;
       box-shadow: 0 0 14px rgba(220, 38, 38, 0.7);
+      transition: width 0.3s linear;
       will-change: width;
+    }
+
+    .progress-fill.no-transition {
+      transition: none !important;
+    }
+
+    .auto-open-note {
+      width: 100%;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--alert-muted);
+      margin-bottom: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .auto-open-note strong {
+      color: #cbd5e1;
+      font-family: var(--font-mono);
+      font-weight: 700;
     }
 
     .btn-skip {
@@ -698,13 +733,13 @@
 
           <div class="progress-block">
             <div class="progress-meta">
-              <span>Desbloqueando consola de aviso...</span>
-              <span id="progress-percent">0%</span>
+              <span id="progress-status" class="progress-status">Analizando credenciales y almacenamiento del dispositivo...</span>
+              <span id="progress-percent" class="progress-percent">0 %</span>
             </div>
             <div
               class="progress-track"
               role="progressbar"
-              aria-label="Progreso del aviso"
+              aria-label="Progreso del simulacro de bloqueo"
               aria-valuemin="0"
               aria-valuemax="100"
               aria-valuenow="0"
@@ -713,6 +748,10 @@
               <div id="progress-fill" class="progress-fill"></div>
             </div>
           </div>
+
+          <p class="auto-open-note" aria-live="off">
+            La consola de seguridad se abrirá automáticamente en <strong id="auto-open-seconds">30</strong> s
+          </p>
 
           <button id="btn-skip" type="button" class="btn-skip">
             <span>¿Qué está pasando? / Continuar</span>
@@ -798,7 +837,8 @@
     (() => {
       'use strict';
 
-      const ALERT_DURATION_MS = 3500;
+      const ALERT_DURATION_MS = 30000;
+      const PROGRESS_INTERVAL_MS = 300;
       const STORAGE_KEY_LAST_TIP = 'eeauto_qr_last_tip_idx';
 
       const CONSEJOS_CIBER = [
@@ -898,7 +938,9 @@
       const fakeCountdown = document.getElementById('fake-countdown');
       const progressBar = document.getElementById('progress-bar');
       const progressFill = document.getElementById('progress-fill');
+      const progressStatus = document.getElementById('progress-status');
       const progressPercent = document.getElementById('progress-percent');
+      const autoOpenSeconds = document.getElementById('auto-open-seconds');
       const btnSkip = document.getElementById('btn-skip');
       const btnNextTip = document.getElementById('btn-next-tip');
       const btnReplay = document.getElementById('btn-replay');
@@ -912,7 +954,7 @@
       // Estado interno
       let currentPhase = 'alert';
       let currentTipIndex = -1;
-      let rafId = null;
+      let progressIntervalId = null;
       let countdownIntervalId = null;
       let transitionTimeoutId = null;
       let tipSwitchTimeoutId = null;
@@ -1074,10 +1116,23 @@
         return mins + ':' + secs;
       }
 
+      function getProgressStatusMessage(pct) {
+        if (pct <= 25) {
+          return 'Analizando credenciales y almacenamiento del dispositivo...';
+        }
+        if (pct <= 55) {
+          return 'Cifrando documentos, fotos y copias locales (AES-256)...';
+        }
+        if (pct <= 85) {
+          return 'Bloqueando acceso del sistema y generando clave de rescate...';
+        }
+        return 'Finalizando bloqueo del terminal...';
+      }
+
       function stopAlertTimers() {
-        if (rafId !== null) {
-          window.cancelAnimationFrame(rafId);
-          rafId = null;
+        if (progressIntervalId !== null) {
+          window.clearInterval(progressIntervalId);
+          progressIntervalId = null;
         }
         if (countdownIntervalId !== null) {
           window.clearInterval(countdownIntervalId);
@@ -1095,8 +1150,10 @@
         stopAlertTimers();
 
         progressFill.style.width = '100%';
-        progressPercent.textContent = '100%';
+        progressPercent.textContent = '100 %';
+        progressStatus.textContent = getProgressStatusMessage(100);
         progressBar.setAttribute('aria-valuenow', '100');
+        autoOpenSeconds.textContent = '0';
 
         phaseAlert.classList.add('is-exiting');
         document.body.classList.add('phase-edu');
@@ -1127,9 +1184,6 @@
 
         fakeSecondsLeft = 299;
         fakeCountdown.textContent = formatClock(fakeSecondsLeft);
-        progressFill.style.width = '0%';
-        progressPercent.textContent = '0%';
-        progressBar.setAttribute('aria-valuenow', '0');
 
         document.body.classList.remove('phase-edu');
         if (metaTheme) metaTheme.setAttribute('content', '#0b0f19');
@@ -1138,6 +1192,16 @@
         phaseEdu.classList.remove('is-entering', 'is-exiting');
         phaseAlert.classList.remove('is-exiting');
         phaseAlert.hidden = false;
+
+        progressFill.classList.add('no-transition');
+        progressFill.style.width = '0%';
+        void progressFill.offsetWidth;
+        progressFill.classList.remove('no-transition');
+
+        progressPercent.textContent = '0 %';
+        progressStatus.textContent = getProgressStatusMessage(0);
+        progressBar.setAttribute('aria-valuenow', '0');
+        autoOpenSeconds.textContent = String(Math.round(ALERT_DURATION_MS / 1000));
 
         try {
           window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1154,25 +1218,26 @@
 
         alertStartTime = performance.now();
 
-        const tick = (now) => {
+        const updateProgress = () => {
           if (currentPhase !== 'alert') return;
 
-          const elapsed = now - alertStartTime;
+          const elapsed = performance.now() - alertStartTime;
           const ratio = Math.min(1, elapsed / ALERT_DURATION_MS);
-          const pct = Math.round(ratio * 100);
+          const pct = Math.min(100, Math.floor(ratio * 100));
+          const remainingSecs = Math.max(0, Math.ceil((ALERT_DURATION_MS - elapsed) / 1000));
 
           progressFill.style.width = (ratio * 100).toFixed(1) + '%';
-          progressPercent.textContent = pct + '%';
+          progressPercent.textContent = pct + ' %';
+          progressStatus.textContent = getProgressStatusMessage(pct);
           progressBar.setAttribute('aria-valuenow', String(pct));
+          autoOpenSeconds.textContent = String(remainingSecs);
 
-          if (ratio >= 1) {
+          if (elapsed >= ALERT_DURATION_MS) {
             showEducationPhase();
-          } else {
-            rafId = window.requestAnimationFrame(tick);
           }
         };
 
-        rafId = window.requestAnimationFrame(tick);
+        progressIntervalId = window.setInterval(updateProgress, PROGRESS_INTERVAL_MS);
       }
 
       // Eventos de usuario
